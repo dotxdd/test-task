@@ -1,0 +1,69 @@
+# Definicja
+stages:
+  - test
+  - build
+variables:
+  MYSQL_DATABASE: testing
+  MYSQL_ROOT_PASSWORD: password
+
+  DB_HOST: mysql
+  DB_USERNAME: root
+  DB_PASSWORD: password
+  APP_KEY: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+  CACHE_DRIVER: array
+  SESSION_DRIVER: array
+
+# ZADANIE 1: URUCHAMIANIE TESTÓW API
+run_api_tests:
+  stage: test
+  image: php:8.3-cli
+  services:
+    - name: mysql:8.0
+      alias: mysql
+  
+  before_script:
+    - apt-get update && apt-get install -y git unzip libzip-dev libpng-dev libjpeg-dev libfreetype6-dev
+    - docker-php-ext-configure gd --with-freetype --with-jpeg
+    - docker-php-ext-install pdo_mysql zip gd
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+    - cp .env.example .env
+    - composer install --prefer-dist --no-progress
+    - php artisan key:generate
+    - php artisan jwt:secret --force
+
+
+  script:
+    - sleep 5
+    - php artisan migrate --force
+    - php artisan test --stop-on-failure
+
+# ZADANIE 2: BUDOWANIE APLIKACJI FRONTENDOWEJ 
+build_frontend:
+  stage: build
+  image: node:20
+  
+  script:
+    - npm install
+    - npm run build
+  
+  artifacts:
+    paths:
+      - public/build/
+    expire_in: 1 hour
+
+# --- ZADANIE 3: BUDOWANIE I WYPYCHANIE OBRAZU DOCKER ---
+build_docker_image:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
+    
+  script:
+    - docker build --build-arg WWWGROUP=1000 -f docker/8.3/Dockerfile -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA" .
+    - docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHA"
+    
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
