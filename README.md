@@ -80,3 +80,5 @@ Poniższe kroki opisują, jak uruchomić kompletne środowisko deweloperskie na 
 
 10.  **Uwagi!**
     - Jeśli sail zgłosi uwagi odnośnie braków w .env uzupełnij je
+11. **Opcjonalnie**
+    Możesz uruchomić osobno testy, lecz gitlabowe CI/CD również je uruchamia
