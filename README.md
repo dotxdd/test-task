@@ -82,3 +82,5 @@ Poniższe kroki opisują, jak uruchomić kompletne środowisko deweloperskie na 
     - Jeśli sail zgłosi uwagi odnośnie braków w .env uzupełnij je
 11. **Opcjonalnie**
     Możesz uruchomić osobno testy, lecz gitlabowe CI/CD również je uruchamia
+12. *CI/CD*
+    Pipeline uruchamia się przy każdym pushu na gitlab
